@@ -6,3 +6,6 @@
 *.swo
 *~
 .env
+*.json
+terraform.tfvarstmp/
+tmp/
