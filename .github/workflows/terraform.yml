@@ -11,12 +11,9 @@ on:
       - 'stage-1-infra/**'
 
 jobs:
-  terraform:
+  terraform-plan:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./stage-1-infra
-
     steps:
     - name: Checkout code
       uses: actions/checkout@v3
@@ -24,26 +21,56 @@ jobs:
     - name: Setup Terraform
       uses: hashicorp/setup-terraform@v2
 
+    - name: Create SA key file
+      run: echo '${{ secrets.YC_SA_KEY }}' > /tmp/yc-sa-key.json
+
     - name: Terraform Init
+      working-directory: ./stage-1-infra
       run: |
         terraform init \
           -backend-config="access_key=${{ secrets.YC_ACCESS_KEY_ID }}" \
           -backend-config="secret_key=${{ secrets.YC_SECRET_ACCESS_KEY }}"
 
     - name: Terraform Format
+      working-directory: ./stage-1-infra
       run: terraform fmt -check
 
     - name: Terraform Validate
+      working-directory: ./stage-1-infra
       run: terraform validate
 
-    - name: Terraform Plan (PR)
-      if: github.event_name == 'pull_request'
-      run: terraform plan -input=false
-      env:
-        YC_TOKEN: ${{ secrets.YC_SA_KEY }}
+    - name: Terraform Plan
+      working-directory: ./stage-1-infra
+      run: terraform plan -input=false -var="sa_key_file=/tmp/yc-sa-key.json"
 
-    - name: Terraform Apply (main)
-      if: github.event_name == 'push'
-      run: terraform apply -auto-approve -input=false
-      env:
-        YC_TOKEN: ${{ secrets.YC_SA_KEY }}
+  terraform-apply:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Setup Terraform
+      uses: hashicorp/setup-terraform@v2
+
+    - name: Create SA key file
+      run: echo '${{ secrets.YC_SA_KEY }}' > /tmp/yc-sa-key.json
+
+    - name: Terraform Init
+      working-directory: ./stage-1-infra
+      run: |
+        terraform init \
+          -backend-config="access_key=${{ secrets.YC_ACCESS_KEY_ID }}" \
+          -backend-config="secret_key=${{ secrets.YC_SECRET_ACCESS_KEY }}"
+
+    - name: Terraform Format
+      working-directory: ./stage-1-infra
+      run: terraform fmt -check
+
+    - name: Terraform Validate
+      working-directory: ./stage-1-infra
+      run: terraform validate
+
+    - name: Terraform Apply
+      working-directory: ./stage-1-infra
+      run: terraform apply -auto-approve -input=false -var="sa_key_file=/tmp/yc-sa-key.json"
