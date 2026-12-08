@@ -23,7 +23,10 @@ jobs:
 
     - name: Terraform Init
       working-directory: ./stage-1-infra
-      run: terraform init
+      run: |
+        terraform init \
+          -backend-config="access_key=${{ secrets.YC_ACCESS_KEY_ID }}" \
+          -backend-config="secret_key=${{ secrets.YC_SECRET_ACCESS_KEY }}"
 
     - name: Terraform Format
       working-directory: ./stage-1-infra
@@ -49,7 +52,10 @@ jobs:
 
     - name: Terraform Init
       working-directory: ./stage-1-infra
-      run: terraform init
+      run: |
+        terraform init \
+          -backend-config="access_key=${{ secrets.YC_ACCESS_KEY_ID }}" \
+          -backend-config="secret_key=${{ secrets.YC_SECRET_ACCESS_KEY }}"
 
     - name: Terraform Format
       working-directory: ./stage-1-infra
