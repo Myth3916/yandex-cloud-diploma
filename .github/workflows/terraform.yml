@@ -21,6 +21,9 @@ jobs:
     - name: Setup Terraform
       uses: hashicorp/setup-terraform@v2
 
+    - name: Create SA key file
+      run: echo '${{ secrets.YC_SA_KEY }}' > /tmp/yc-sa-key.json
+
     - name: Terraform Init
       working-directory: ./stage-1-infra
       run: |
@@ -38,7 +41,7 @@ jobs:
 
     - name: Terraform Plan
       working-directory: ./stage-1-infra
-      run: terraform plan -input=false
+      run: terraform plan -input=false -var="sa_key_file=/tmp/yc-sa-key.json"
 
   terraform-apply:
     if: github.event_name == 'push'
@@ -49,6 +52,9 @@ jobs:
 
     - name: Setup Terraform
       uses: hashicorp/setup-terraform@v2
+
+    - name: Create SA key file
+      run: echo '${{ secrets.YC_SA_KEY }}' > /tmp/yc-sa-key.json
 
     - name: Terraform Init
       working-directory: ./stage-1-infra
@@ -67,4 +73,4 @@ jobs:
 
     - name: Terraform Apply
       working-directory: ./stage-1-infra
-      run: terraform apply -auto-approve -input=false
+      run: terraform apply -auto-approve -input=false -var="sa_key_file=/tmp/yc-sa-key.json"
