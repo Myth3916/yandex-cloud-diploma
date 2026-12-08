@@ -11,9 +11,9 @@ on:
       - 'stage-1-infra/**'
 
 jobs:
-  terraform:
+  terraform-plan:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-
     steps:
     - name: Checkout code
       uses: actions/checkout@v3
@@ -33,12 +33,32 @@ jobs:
       working-directory: ./stage-1-infra
       run: terraform validate
 
-    - name: Terraform Plan (PR)
-      if: github.event_name == 'pull_request'
+    - name: Terraform Plan
       working-directory: ./stage-1-infra
       run: terraform plan -input=false
 
-    - name: Terraform Apply (main)
-      if: github.event_name == 'push'
+  terraform-apply:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Setup Terraform
+      uses: hashicorp/setup-terraform@v2
+
+    - name: Terraform Init
+      working-directory: ./stage-1-infra
+      run: terraform init
+
+    - name: Terraform Format
+      working-directory: ./stage-1-infra
+      run: terraform fmt -check
+
+    - name: Terraform Validate
+      working-directory: ./stage-1-infra
+      run: terraform validate
+
+    - name: Terraform Apply
       working-directory: ./stage-1-infra
       run: terraform apply -auto-approve -input=false
