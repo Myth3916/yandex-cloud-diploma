@@ -13,9 +13,6 @@ on:
 jobs:
   terraform:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./stage-1-infra
 
     steps:
     - name: Checkout code
@@ -25,25 +22,23 @@ jobs:
       uses: hashicorp/setup-terraform@v2
 
     - name: Terraform Init
-      run: |
-        terraform init \
-          -backend-config="access_key=${{ secrets.YC_ACCESS_KEY_ID }}" \
-          -backend-config="secret_key=${{ secrets.YC_SECRET_ACCESS_KEY }}"
+      working-directory: ./stage-1-infra
+      run: terraform init
 
     - name: Terraform Format
+      working-directory: ./stage-1-infra
       run: terraform fmt -check
 
     - name: Terraform Validate
+      working-directory: ./stage-1-infra
       run: terraform validate
 
     - name: Terraform Plan (PR)
       if: github.event_name == 'pull_request'
+      working-directory: ./stage-1-infra
       run: terraform plan -input=false
-      env:
-        YC_TOKEN: ${{ secrets.YC_SA_KEY }}
 
     - name: Terraform Apply (main)
       if: github.event_name == 'push'
+      working-directory: ./stage-1-infra
       run: terraform apply -auto-approve -input=false
-      env:
-        YC_TOKEN: ${{ secrets.YC_SA_KEY }}
