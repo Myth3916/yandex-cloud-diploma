@@ -8,7 +8,7 @@
 - **Мониторинг**: Prometheus, Grafana, Alertmanager, node_exporter (kube-prometheus-stack)
 - **Ingress**: Nginx Ingress Controller
 - **CI/CD**: GitHub Actions
-- **Ansible**: не использовался (kubeadm вручную)
+
 
 ## Структура репозитория
 
@@ -17,9 +17,6 @@ yandex-cloud-diploma/
 ├── stage-0-iam-bucket/      # IAM сервисный аккаунт + S3 bucket для backend
 ├── stage-1-infra/           # VPC, подсети, ВМ (Terraform)
 ├── stage-2-k8s/             # Kubernetes кластер (Terraform)
-├── stage-2-k8s-ansible/     # (зарезервировано)
-├── stage-3-app/             # (зарезервировано)
-├── stage-4-monitoring/      # (зарезервировано)
 ├── screenshots/             # Скриншоты для отчёта
 └── .github/workflows/       # Terraform CI/CD
 ```
@@ -40,7 +37,7 @@ terraform init
 terraform apply
 ```
 
-**Скриншот 1**: terraform apply — создание ресурсов
+**Скриншот 1**: terraform apply через GitHub Actions — создание ресурсов
 ![Terraform apply](screenshots/stage-1-infra/terraform-apply.png)
 
 ### 2. Создание Kubernetes кластера
@@ -56,12 +53,12 @@ kubectl get nodes
 kubectl get pods --all-namespaces
 ```
 
-**Скриншот 2**: kubectl get nodes
+**Скриншот 2**: инфраструктура создана через Terraform (3 ВМ для кластера)
 ![Kubernetes nodes](screenshots/stage-2-k8s/kubectl-nodes.png)
 
 ### 3. Тестовое приложение
 
-Отдельный репозиторий: https://github.com/Myth3916/yandex-cloud-diploma-appВыполни шаги 1-4 и пришли подтверждение пуша. После этого можно отправлять диплом на проверку. Есть вопросы?
+Отдельный репозиторий: https://github.com/Myth3916/yandex-cloud-diploma-app
 
 - Nginx со статической страницей `index.html`
 - Dockerfile на основе `nginx:alpine`
