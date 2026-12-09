@@ -1,4 +1,4 @@
-/*resource "yandex_vpc_security_group" "k8s_node_sg" {
+resource "yandex_vpc_security_group" "k8s_node_sg" {
   name       = "k8s-node-sg"
   network_id = "enp4o59j78tbs6q2gr4q"
 
@@ -61,40 +61,39 @@
     protocol       = "ANY"
     v4_cidr_blocks = ["0.0.0.0/0"]
   }
-} */
+} 
 
-#resource "yandex_compute_instance" "k8s_master" {
-#  name        = "k8s-master"
-#  platform_id = "standard-v3"
-#  zone        = "ru-central1-a"
-#
-#  #scheduling_policy {
+resource "yandex_compute_instance" "k8s_master" {
+  name        = "k8s-master"
+  platform_id = "standard-v3"
+  zone        = "ru-central1-a"
+
+  #scheduling_policy {
   #  preemptible = true
   #}
 
-#  resources {
-#    cores  = 2
-#    memory = 4
-#  }
+  resources {
+    cores  = 2
+    memory = 4
+  }
 
-#  boot_disk {
-#    initialize_params {
-#      image_id = "fd8s7cr7878pji2fj2c9"
-#      type     = "network-hdd"
-#      size     = 30
-#    }
-#  }
+  boot_disk {
+    initialize_params {
+      image_id = "fd8s7cr7878pji2fj2c9"
+      type     = "network-hdd"
+      size     = 30
+    }
+  }
+  network_interface {
+    subnet_id = "e9bn94k3ccrh5cjbup6k"
+    nat                = true
+    security_group_ids = [yandex_vpc_security_group.k8s_node_sg.id]
+  }
 
-#  network_interface {
-#    subnet_id = "e9bn94k3ccrh5cjbup6k"
-#    nat                = true
-#    security_group_ids = [yandex_vpc_security_group.k8s_node_sg.id]
-#  }
-
-#  metadata = {
-#    ssh-keys = "ubuntu:${file("~/.ssh/id_rsa_yc_terraform.pub")}"
-#  }
-#}
+  metadata = {
+    ssh-keys = "ubuntu:${file("~/.ssh/id_rsa_yc_terraform.pub")}"
+  }
+}
 
 resource "yandex_compute_instance" "k8s_worker_1" {
   name        = "k8s-worker-1"
@@ -110,7 +109,7 @@ resource "yandex_compute_instance" "k8s_worker_1" {
     memory = 4
   }
 
-#  depends_on = [time_sleep.wait_for_master]
+  depends_on = [time_sleep.wait_for_master]
   
   boot_disk {
     initialize_params {
@@ -171,19 +170,19 @@ resource "time_sleep" "wait_for_worker_1" {
   create_duration = "180s"  # 3 минуты задержки
 }
 
-#resource "time_sleep" "wait_for_master" {
-#  depends_on = [yandex_compute_instance.k8s_master]
-#  create_duration = "180s"
-#}
+resource "time_sleep" "wait_for_master" {
+  depends_on = [yandex_compute_instance.k8s_master]
+  create_duration = "180s"
+}
 
 output "worker_2_public_ip" {
   value = yandex_compute_instance.k8s_worker_2.network_interface[0].nat_ip_address
 }
 
 
-#output "master_public_ip" {
-#  value = yandex_compute_instance.k8s_master.network_interface[0].nat_ip_address
-#}
+output "master_public_ip" {
+  value = yandex_compute_instance.k8s_master.network_interface[0].nat_ip_address
+}
 
 output "worker_1_public_ip" {
   value = yandex_compute_instance.k8s_worker_1.network_interface[0].nat_ip_address
