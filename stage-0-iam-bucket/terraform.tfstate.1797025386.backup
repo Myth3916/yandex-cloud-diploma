@@ -1,0 +1,103 @@
+{
+  "version": 4,
+  "terraform_version": "1.15.9",
+  "serial": 21,
+  "lineage": "2bad9e12-9c9d-1a48-9afd-1b9f1287c843",
+  "outputs": {
+    "service_account_id": {
+      "value": "aje5b184qjnc8n89hls5",
+      "type": "string"
+    }
+  },
+  "resources": [
+    {
+      "mode": "managed",
+      "type": "yandex_iam_service_account",
+      "name": "terraform",
+      "provider": "provider[\"registry.terraform.io/yandex-cloud/yandex\"]",
+      "instances": [
+        {
+          "schema_version": 1,
+          "attributes": {
+            "created_at": "2026-10-29T19:52:40Z",
+            "description": "",
+            "folder_id": "b1gvutggi55j5982vev7",
+            "id": "aje5b184qjnc8n89hls5",
+            "labels": null,
+            "name": "terraform-sa",
+            "service_account_id": "aje5b184qjnc8n89hls5",
+            "timeouts": null
+          },
+          "sensitive_attributes": [],
+          "identity_schema_version": 0
+        }
+      ]
+    },
+    {
+      "mode": "managed",
+      "type": "yandex_storage_bucket",
+      "name": "tfstate",
+      "provider": "provider[\"registry.terraform.io/yandex-cloud/yandex\"]",
+      "instances": [
+        {
+          "schema_version": 1,
+          "attributes": {
+            "access_key": "YCAJEDJtjJgpqmfrvuFueFLjV",
+            "acl": null,
+            "anonymous_access_flags": [
+              {
+                "config_read": false,
+                "list": false,
+                "read": false
+              }
+            ],
+            "bucket": "oleg-diploma-tfstate-bucket-2026",
+            "bucket_domain_name": "oleg-diploma-tfstate-bucket-2026.storage.yandexcloud.net",
+            "bucket_prefix": null,
+            "cors_rule": [],
+            "default_storage_class": "STANDARD",
+            "disabled_statickey_auth": false,
+            "folder_id": "b1gvutggi55j5982vev7",
+            "force_destroy": true,
+            "grant": [],
+            "https": [],
+            "id": "oleg-diploma-tfstate-bucket-2026",
+            "lifecycle_rule": [],
+            "logging": [],
+            "max_size": 0,
+            "object_lock_configuration": [],
+            "policy": "",
+            "secret_key": "YCMpj4wILzG9VQu5Mze_XGSQQVajMVFGVt8yEa92",
+            "server_side_encryption_configuration": [],
+            "tags": {},
+            "versioning": [
+              {
+                "enabled": false
+              }
+            ],
+            "website": [],
+            "website_domain": null,
+            "website_endpoint": null
+          },
+          "sensitive_attributes": [
+            [
+              {
+                "type": "get_attr",
+                "value": "access_key"
+              }
+            ],
+            [
+              {
+                "type": "get_attr",
+                "value": "secret_key"
+              }
+            ]
+          ],
+          "identity_schema_version": 0,
+          "private": "eyJzY2hlbWFfdmVyc2lvbiI6IjEifQ=="
+        }
+      ]
+    }
+  ],
+  "check_results": null
+}
