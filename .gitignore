@@ -11,4 +11,5 @@ terraform.tfvars
 *.json
 *.tfstate.backup
 kubeconfig*.yaml
-
+backend.tf
+remote_state.tf
