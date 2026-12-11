@@ -20,3 +20,7 @@ variable "secret_key" {
   type        = string
   sensitive   = true
 }
+variable "cloud_id" {
+  description = "ID облака Яндекс"
+  type        = string
+}

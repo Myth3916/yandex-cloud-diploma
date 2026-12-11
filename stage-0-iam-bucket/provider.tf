@@ -8,8 +8,6 @@ terraform {
 }
 
 provider "yandex" {
-  # Указываем путь к файлу авторизационного ключа, который мы создали ранее
-  service_account_key_file = var.sa_key_file
-  # Указываем каталог, в котором будем работать
-  folder_id                = var.folder_id
+  folder_id = var.folder_id
+  # Аутентификация через переменную окружения YC_TOKEN (токен SA)
 }

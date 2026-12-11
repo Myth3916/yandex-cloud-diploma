@@ -25,7 +25,6 @@ resource "yandex_kubernetes_node_group" "diploma_node_group" {
   cluster_id = yandex_kubernetes_cluster.diploma_cluster.id
   name       = "diploma-node-group"
 
-
   instance_template {
     platform_id = "standard-v3"
 
@@ -41,10 +40,9 @@ resource "yandex_kubernetes_node_group" "diploma_node_group" {
 
     network_interface {
       subnet_ids = [
-        data.terraform_remote_state.stage1.outputs.subnet_a_id,
-        data.terraform_remote_state.stage1.outputs.subnet_d_id,
-        data.terraform_remote_state.stage1.outputs.subnet_e_id
+        data.terraform_remote_state.stage1.outputs.subnet_a_id
       ]
+      nat = true
     }
 
     scheduling_policy {
@@ -61,12 +59,6 @@ resource "yandex_kubernetes_node_group" "diploma_node_group" {
   allocation_policy {
     location {
       zone = "ru-central1-a"
-    }
-    location {
-      zone = "ru-central1-d"
-    }
-    location {
-      zone = "ru-central1-e"
     }
   }
 }

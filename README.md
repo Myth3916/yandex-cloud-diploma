@@ -1,141 +1,151 @@
-# Дипломный практикум в Yandex.Cloud - Шаров Олег
+# Yandex Cloud Дипломный проект - Шаров Олег
 
-## Стек технологий
-- **Облако**: Yandex Cloud
-- **IaC**: Terraform
-- **Кластер**: Kubernetes (self-hosted, kubeadm)
-- **Контейнеризация**: Docker, Yandex Container Registry
-- **Мониторинг**: Prometheus, Grafana, Alertmanager, node_exporter (kube-prometheus-stack)
-- **Ingress**: Nginx Ingress Controller
-- **CI/CD**: GitHub Actions
+## Архитектура
 
+Проект создаёт следующую инфраструктуру в Yandex Cloud:
 
-## Структура репозитория
+- **VPC** с 3 подсетями в разных зонах доступности
+- **Managed Kubernetes кластер** (zonal master, 3 worker-ноды)
+- **Container Registry** для Docker образов
+- **S3 bucket** для хранения Terraform state
+- **Мониторинг**: Prometheus + Grafana + Alertmanager
+- **Тестовое приложение**: nginx со статической страницей
 
-```
-yandex-cloud-diploma/
-├── stage-0-iam-bucket/      # IAM сервисный аккаунт + S3 bucket для backend
-├── stage-1-infra/           # VPC, подсети, ВМ (Terraform)
-├── stage-2-k8s/             # Kubernetes кластер (Terraform)
-├── screenshots/             # Скриншоты для отчёта
-└── .github/workflows/       # Terraform CI/CD
-```
+## Структура проекта
 
-## Этапы выполнения
+- `stage-0-iam-bucket/` — создание сервисного аккаунта и S3 bucket для backend
+- `stage-1-infra/` — VPC, подсети, группы безопасности
+- `stage-2-k8s/` — Managed Kubernetes кластер и node group
 
-### 1. Создание облачной инфраструктуры (Terraform)
+## Предварительные требования
 
-**stage-0-iam-bucket/** — создание сервисного аккаунта с ограниченными правами и S3 bucket для хранения state-файла Terraform.
+1. Установить [Yandex Cloud CLI](https://cloud.yandex.ru/docs/cli/quickstart)
+2. Создать сервисный аккаунт с ролями:
+   - `admin` на папку
+   - `storage.admin` на папку
+3. Создать авторизованный ключ:
+   ```bash
+   yc iam access-key create --service-account-name terraform-sa
+   ```
+4. Экспортировать ключи в переменные окружения:
+   ```bash
+   export AWS_ACCESS_KEY_ID="your-access-key-id"
+   export AWS_SECRET_ACCESS_KEY="your-secret-key"
+   ```
 
-**stage-1-infra/** — VPC с подсетями в трёх зонах доступности (`ru-central1-a`, `ru-central1-b`, `ru-central1-d`).
+## Развёртывание
 
-Backend: S3 (Yandex Object Storage), state хранится в бакете `oleg-diploma-tfstate-bucket-2026`.
+### Stage 0: IAM и S3 bucket
 
 ```bash
-cd stage-1-infra
+cd stage-0-iam-bucket
 terraform init
 terraform apply
 ```
 
-**Скриншот 1**: terraform apply через GitHub Actions — создание ресурсов
-![Terraform apply](screenshots/stage-1-infra/terraform-apply.png)
-
-### 2. Создание Kubernetes кластера
-
-**stage-2-k8s/** — Terraform создаёт 3 ВМ:
-- `k8s-master` — 2 vCPU, 4 GB RAM, не прерываемая
-- `k8s-worker-1`, `k8s-worker-2` — 2 vCPU, 4 GB RAM, прерываемые
-
-Kubernetes установлен через `kubeadm` вручную. Доступ из интернета через NodePort и Nginx Ingress Controller (hostNetwork на порту 80).
+### Stage 1: Инфраструктура
 
 ```bash
-kubectl get nodes
-kubectl get pods --all-namespaces
+cd ../stage-1-infra
+terraform init
+terraform apply
 ```
 
-**Скриншот 2**: инфраструктура создана через Terraform (3 ВМ для кластера)
-![Kubernetes nodes](screenshots/stage-2-k8s/kubectl-nodes.png)
+### Stage 2: Kubernetes кластер
 
-### 3. Тестовое приложение
+```bash
+cd ../stage-2-k8s
+terraform init
+terraform apply
+```
 
-Отдельный репозиторий: https://github.com/Myth3916/yandex-cloud-diploma-app
+После создания кластера получить kubeconfig:
 
-- Nginx со статической страницей `index.html`
-- Dockerfile на основе `nginx:alpine`
-- Образ собирается в Yandex Container Registry (`cr.yandex/crpgqe5teq2jmkspnl6e/diploma-app`)
+```bash
+yc managed-kubernetes cluster get-credentials <cluster-id> --external --force
+```
 
-**Скриншот 3**: работающее приложение
-![Приложение](screenshots/stage-3-app/app.png)
+## Мониторинг
 
-### 4. Мониторинг и деплой приложения
+После развёртывания кластера установить kube-prometheus-stack:
 
-Установлен `kube-prometheus-stack` через Helm в namespace `monitoring`:
-- Prometheus
-- Grafana
-- Alertmanager
-- node_exporter
+```bash
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update
 
-Доступ через Nginx Ingress на порту 80:
-- **Приложение**: http://app.local
-- **Grafana**: http://grafana.local
-  - Логин: `admin`
-  - Пароль: из secret `kube-prometheus-stack-grafana`
+helm install kube-prometheus-stack prometheus-community/kube-prometheus-stack \
+  --namespace monitoring --create-namespace \
+  --set grafana.service.type=NodePort \
+  --set grafana.service.nodePort=30300 \
+  --set prometheus.service.type=NodePort \
+  --set prometheus.service.nodePort=30090 \
+  --set alertmanager.service.type=NodePort \
+  --set alertmanager.service.nodePort=30093 \
+  --set prometheusOperator.admissionWebhooks.enabled=false \
+  --set prometheusOperator.tls.enabled=false
+```
 
-**Скриншот 4**: дашборд Grafana
-![Grafana](screenshots/stage-4-monitoring/grafana.png)
+Получить внешний IP ноды:
 
-### 5. CI/CD
+```bash
+yc compute instance list
+# или
+kubectl get nodes -o wide
+```
 
-#### 5.1. Terraform CI/CD (этот репозиторий)
+Доступ к Grafana: `http://<node-external-ip>:30300`
+Логин: `admin`
+Пароль: `kubectl --namespace monitoring get secrets kube-prometheus-stack-grafana -o jsonpath="{.data.admin-password}" | base64 -d`
 
-Workflow `.github/workflows/terraform.yml`:
-- При **PR** в `main` → `terraform plan`
-- При **push** в `main` → `terraform apply`
+## Тестовое приложение
 
-Используются GitHub Secrets: `YC_SA_KEY`, `YC_ACCESS_KEY_ID`, `YC_SECRET_ACCESS_KEY`.
+```bash
+kubectl create namespace app
+kubectl apply -f app-deployment.yaml
+```
 
-**Скриншот 5**: PR с terraform plan
-![Terraform PR](screenshots/stage-5-cicd/terraform-pr.png)
+Доступ: `http://<node-external-ip>:30080`
 
-**Скриншот 6**: terraform apply после merge
-![Terraform apply](screenshots/stage-5-cicd/terraform-apply.png)
+## CI/CD
 
-#### 5.2. CI/CD приложения
+Автоматическая сборка и деплой настроены через GitHub Actions:
 
-Репозиторий: https://github.com/Myth3916/yandex-cloud-diploma-app
+- При коммите в `main` — сборка Docker образа
+- При создании тега (например, `v1.0.0`) — сборка и деплой в Kubernetes
 
-Workflow `.github/workflows/build.yml`:
-- При **push** в `main` → сборка Docker-образа с тегом `sha`
-- При **теге** `v*` → сборка с тегом версии + деплой в Kubernetes
+Скриншоты работы пайплайна: [screenshots/stage-5-cicd/](screenshots/stage-5-cicd/)
 
-Workflow `.github/workflows/deploy.yml`:
-- При **теге** `v*` → деплой в Kubernetes через `kubectl set image`
+## Скриншоты
 
-**Скриншот 7**: сборка по коммиту
-![Build](screenshots/stage-5-cicd/build.png)
+- [kubectl get nodes](screenshots/stage-2-k8s/kubectl-nodes-managed.png)
+- [kubectl get pods --all-namespaces](screenshots/stage-2-k8s/kubectl-pods-all-namespaces.png)
+- [Grafana Dashboard](screenshots/stage-4-monitoring/03-grafana-cluster-dashboard.png)
+- [Тестовое приложение](screenshots/stage-4-monitoring/04-app-http-30080.png)
 
-**Скриншот 8**: деплой по тегу v1.0.9
-![Deploy](screenshots/stage-5-cicd/deploy.png)
+## Остановка кластера (экономия ресурсов)
 
-## Как запустить с нуля
+```bash
+yc managed-kubernetes cluster stop <cluster-id>
+```
 
-1. Установить Terraform, kubectl, helm, yc CLI
-2. Настроить переменные окружения: `YC_TOKEN`, `YC_CLOUD_ID`, `YC_FOLDER_ID`
-3. ```bash
-   cd stage-0-iam-bucket && terraform init && terraform apply
-   cd ../stage-1-infra && terraform init && terraform apply
-   cd ../stage-2-k8s && terraform init && terraform apply
-   ```
-4. Подключиться к мастеру и установить Kubernetes через kubeadm
-5. Установить kube-prometheus-stack и ingress-nginx через Helm
-6. Настроить GitHub Secrets и запушить код приложения
+## Запуск кластера
 
-## Ссылки
+```bash
+yc managed-kubernetes cluster start <cluster-id>
+```
 
-| Ресурс | Ссылка |
-|--------|--------|
-| Инфраструктура (Terraform) | https://github.com/Myth3916/yandex-cloud-diploma |
-| Приложение + CI/CD | https://github.com/Myth3916/yandex-cloud-diploma-app |
-| Yandex Container Registry | cr.yandex/crpgqe5teq2jmkspnl6e/diploma-app |
-| Приложение (HTTP) | http://app.local (через /etc/hosts → 89.169.151.4) |
-| Grafana (HTTP) | http://grafana.local (через /etc/hosts → 89.169.151.4) |
+## Стоимость ресурсов (примерно)
+
+- Managed Kubernetes кластер (master): ~45₽/час
+- Worker ноды (3x preemptible, 4GB/2core): ~15₽/час
+- Диски (3x 30GB): ~5₽/час
+- **Итого при работе**: ~65₽/час
+- **Итого при остановке**: ~2₽/час (только диски)
+
+Рекомендуется останавливать кластер когда не используется.
+
+## Безопасность
+
+- Никогда не коммитьте ключи в git
+- Используйте переменные окружения для credentials
+- Файлы `*.tfvars`, `*.json`, `backend.tf` добавлены в `.gitignore`
