@@ -1,5 +1,4 @@
 *.tfstate
-*.tfstate.backup
 .terraform/
 .terraform.lock.hcl
 *.swp
@@ -7,6 +6,9 @@
 *~
 .env
 *.json
-terraform.tfvarstmp/
 tmp/
 terraform.tfvars
+*.json
+*.tfstate.backup
+kubeconfig*.yaml
+

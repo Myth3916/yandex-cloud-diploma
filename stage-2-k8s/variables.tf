@@ -1,22 +1,15 @@
-variable "folder_id" {
-  type = string
-}
-
 variable "cloud_id" {
-  type = string
+  description = "Yandex Cloud ID"
+  type        = string
 }
 
-variable "sa_key_file" {
-  type    = string
-  default = "./yc-sa-key.json"
+variable "folder_id" {
+  description = "Yandex Cloud Folder ID"
+  type        = string
 }
 
-variable "access_key" {
-  type      = string
-  sensitive = true
-}
-
-variable "secret_key" {
-  type      = string
-  sensitive = true
+variable "cluster_name" {
+  description = "Kubernetes cluster name"
+  type        = string
+  default     = "diploma-k8s-cluster"
 }
